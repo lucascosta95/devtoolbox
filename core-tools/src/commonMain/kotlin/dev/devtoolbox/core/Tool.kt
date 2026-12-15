@@ -8,6 +8,7 @@ enum class Category(val label: String, val icon: String) {
     Text("Text", "text-aa"),
     Generators("Generators", "magic-wand"),
     Validators("Validators", "check-circle"),
+    Units("Units", "ruler"),
 }
 
 enum class Direction { Auto, Encode, Decode }
@@ -23,6 +24,7 @@ sealed interface ToolInput {
         val multiLine: Boolean = false,
         val reverse: Boolean = false,
     ) : ToolInput
+    data class Measure(val value: String, val unitId: String) : ToolInput
     data class Seed(val nonce: Int) : ToolInput
 
     data class Image(val selection: ImageSelection = ImageSelection.Empty) : ToolInput
@@ -51,6 +53,8 @@ interface Tool {
     val icon: String
     val description: String
     val defaultInput: ToolInput
+
+    val keywords: List<String> get() = emptyList()
 
     val singleLineInput: Boolean get() = false
 

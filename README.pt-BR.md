@@ -4,7 +4,7 @@
 
 # DevToolbox
 
-**25 ferramentas de desenvolvimento em um app desktop. Offline, instantâneo, sem telemetria.**
+**34 ferramentas de desenvolvimento em um app desktop. Offline, instantâneo, sem telemetria.**
 
 [![build](https://github.com/lucascosta95/devtoolbox/actions/workflows/build.yml/badge.svg)](https://github.com/lucascosta95/devtoolbox/actions/workflows/build.yml)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.21-7F52FF?logo=kotlin&logoColor=white)
@@ -39,6 +39,7 @@ dado de uso — e nada mais sai da máquina.
 | **Text** | String Case (8 formatos) · Substring Tester · Regex Tester · Lorem Ipsum | 4 |
 | **Generators** | UUID v4 · Cores (HEX/RGB/HSL/OKLCH) · Timestamp · Cron · QR Code | 5 |
 | **Validators** | CPF · CNPJ · Telefone brasileiro · Cartão de crédito (Luhn) | 4 |
+| **Units** | Tempo · Dados (SI/IEC) · Taxa de Transferência · Comprimento · Área · Volume · Massa · Temperatura · Velocidade | 9 |
 
 Tudo processa **entrada real**, com recálculo enquanto você digita e erro explicando o que está
 errado — não só "inválido":
@@ -103,7 +104,7 @@ Três módulos, com uma regra que sustenta o resto: **`:core-tools` não conhece
 ```
 :core-tools     lógica pura em commonMain — sem Compose, sem I/O, sem rede
     ↑
-:designsystem   tokens Nocturne, componentes e os 9 arquétipos de layout
+:designsystem   tokens Nocturne, componentes e os 10 arquétipos de layout
     ↑
 :app-desktop    janela, empacotamento, ícones
 ```
@@ -144,7 +145,7 @@ nenhuma: usa o cliente HTTP que já vem na JDK.
 
 ```bash
 ./gradlew :app-desktop:run          # roda o app
-./gradlew allTests                  # 339 testes
+./gradlew allTests                  # 374 testes
 ./gradlew :app-desktop:screenshot   # renderiza cada tela em PNG, sem abrir display
 ./gradlew :app-desktop:packageDeb   # instalador da plataforma atual
 ```

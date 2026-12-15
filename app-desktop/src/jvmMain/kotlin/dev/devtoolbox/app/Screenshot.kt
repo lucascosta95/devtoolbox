@@ -28,6 +28,7 @@ fun main(args: Array<String>) {
         "cnpj-light" to AppState(selectedId = "cnpj", theme = ThemeChoice.Preset(Palettes.NocturneLight)),
         "busca" to AppState(query = "enc"),
         "busca-validadores" to AppState(query = "valida", selectedId = "card"),
+        "busca-unidades" to AppState(query = "units", selectedId = "time"),
         "img64-carregado" to AppState(
             selectedId = "img64",
             inputs = mapOf("img64" to dev.devtoolbox.core.ToolInput.Image(sampleImage())),
@@ -93,6 +94,18 @@ fun main(args: Array<String>) {
             inputs = mapOf(
                 "substring" to ToolInput.Slice("DevToolbox", "4", "0"),
             ),
+        ),
+        "time-light" to AppState(
+            selectedId = "time",
+            theme = ThemeChoice.Preset(Palettes.NocturneLight),
+        ),
+        "erro-unidade" to AppState(
+            selectedId = "time",
+            inputs = mapOf("time" to ToolInput.Measure("1500 km", "ms")),
+        ),
+        "temperatura-aviso" to AppState(
+            selectedId = "temperature",
+            inputs = mapOf("temperature" to ToolInput.Measure("-300", "C")),
         ),
     ).map { (name, state) -> Shot(name, state) } + listOf(
         Shot(

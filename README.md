@@ -4,7 +4,7 @@
 
 # DevToolbox
 
-**25 developer tools in one desktop app. Offline, instant, no telemetry.**
+**34 developer tools in one desktop app. Offline, instant, no telemetry.**
 
 [![build](https://github.com/lucascosta95/devtoolbox/actions/workflows/build.yml/badge.svg)](https://github.com/lucascosta95/devtoolbox/actions/workflows/build.yml)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.21-7F52FF?logo=kotlin&logoColor=white)
@@ -39,6 +39,7 @@ ever leaves the machine.
 | **Text** | String Case (8 formats) · Substring Tester · Regex Tester · Lorem Ipsum | 4 |
 | **Generators** | UUID v4 · Colors (HEX/RGB/HSL/OKLCH) · Timestamp · Cron · QR Code | 5 |
 | **Validators** | CPF · CNPJ · Brazilian phone number · Credit card (Luhn) | 4 |
+| **Units** | Time · Data Size (SI/IEC) · Data Rate · Length · Area · Volume · Mass · Temperature · Speed | 9 |
 
 Everything processes **real input**, recalculating as you type, with errors that explain what is
 wrong — not just "invalid":
@@ -103,7 +104,7 @@ Three modules, with one rule holding up the rest: **`:core-tools` knows nothing 
 ```
 :core-tools     pure logic in commonMain — no Compose, no I/O, no network
     ↑
-:designsystem   Nocturne tokens, components and the 9 layout archetypes
+:designsystem   Nocturne tokens, components and the 10 layout archetypes
     ↑
 :app-desktop    window, packaging, icons
 ```
@@ -144,7 +145,7 @@ JDK.
 
 ```bash
 ./gradlew :app-desktop:run          # run the app
-./gradlew allTests                  # 339 tests
+./gradlew allTests                  # 374 tests
 ./gradlew :app-desktop:screenshot   # render every screen to PNG, no display needed
 ./gradlew :app-desktop:packageDeb   # installer for the current platform
 ```

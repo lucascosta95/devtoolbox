@@ -94,6 +94,26 @@ class ToolRegistryTest {
     }
 
     @Test
+    fun unitsKeepTheSidebarOrder() {
+        assertEquals(
+            listOf("time", "data-size", "data-rate", "length", "area", "volume", "mass", "temperature", "speed"),
+            ToolRegistry.all.filter { it.category == Category.Units }.map { it.id },
+        )
+    }
+
+    @Test
+    fun searchFindsUnitConvertersByCategoryAndUnitKeywords() {
+        val byCategory = ToolRegistry.search("units")
+        assertEquals(9, byCategory.size)
+        assertTrue(byCategory.all { it.category == Category.Units })
+
+        assertTrue(ToolRegistry.search("ms").any { it.id == "time" })
+        assertTrue(ToolRegistry.search("mbps").any { it.id == "data-rate" })
+        assertTrue(ToolRegistry.search("celsius").any { it.id == "temperature" })
+        assertTrue(ToolRegistry.search("kib").any { it.id == "data-size" })
+    }
+
+    @Test
     fun defaultToolIsBase64() {
         assertEquals("base64", ToolRegistry.default.id)
     }
