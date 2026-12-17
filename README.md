@@ -4,7 +4,7 @@
 
 # DevToolbox
 
-**34 developer tools in one desktop app. Offline, instant, no telemetry.**
+**28 developer tools in one desktop app. Offline, instant, no telemetry.**
 
 [![build](https://github.com/lucascosta95/devtoolbox/actions/workflows/build.yml/badge.svg)](https://github.com/lucascosta95/devtoolbox/actions/workflows/build.yml)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.21-7F52FF?logo=kotlin&logoColor=white)
@@ -39,7 +39,7 @@ ever leaves the machine.
 | **Text** | String Case (8 formats) · Substring Tester · Regex Tester · Lorem Ipsum | 4 |
 | **Generators** | UUID v4 · Colors (HEX/RGB/HSL/OKLCH) · Timestamp · Cron · QR Code | 5 |
 | **Validators** | CPF · CNPJ · Brazilian phone number · Credit card (Luhn) | 4 |
-| **Units** | Time · Data Size (SI/IEC) · Data Rate · Length · Area · Volume · Mass · Temperature · Speed | 9 |
+| **Units** | Time · Data Size (SI/IEC) · Data Rate | 3 |
 
 Everything processes **real input**, recalculating as you type, with errors that explain what is
 wrong — not just "invalid":
@@ -145,7 +145,7 @@ JDK.
 
 ```bash
 ./gradlew :app-desktop:run          # run the app
-./gradlew allTests                  # 374 tests
+./gradlew allTests                  # 371 tests
 ./gradlew :app-desktop:screenshot   # render every screen to PNG, no display needed
 ./gradlew :app-desktop:packageDeb   # installer for the current platform
 ```

@@ -65,12 +65,6 @@ object PhosphorIcons {
         "timer" to Res.drawable.ph_timer,
         "hard-drives" to Res.drawable.ph_hard_drives,
         "network" to Res.drawable.ph_network,
-        "arrows-horizontal" to Res.drawable.ph_arrows_horizontal,
-        "bounding-box" to Res.drawable.ph_bounding_box,
-        "flask" to Res.drawable.ph_flask,
-        "scales" to Res.drawable.ph_scales,
-        "thermometer" to Res.drawable.ph_thermometer,
-        "gauge" to Res.drawable.ph_gauge,
     )
 
     private val filled: Map<String, DrawableResource> = mapOf(

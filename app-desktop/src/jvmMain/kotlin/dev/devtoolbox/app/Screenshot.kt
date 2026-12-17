@@ -103,10 +103,6 @@ fun main(args: Array<String>) {
             selectedId = "time",
             inputs = mapOf("time" to ToolInput.Measure("1500 km", "ms")),
         ),
-        "temperatura-aviso" to AppState(
-            selectedId = "temperature",
-            inputs = mapOf("temperature" to ToolInput.Measure("-300", "C")),
-        ),
     ).map { (name, state) -> Shot(name, state) } + listOf(
         Shot(
             name = "painel-redimensionado",

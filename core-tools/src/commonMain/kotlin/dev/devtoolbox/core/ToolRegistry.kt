@@ -1,6 +1,5 @@
 package dev.devtoolbox.core
 
-import dev.devtoolbox.core.tools.AreaUnitTool
 import dev.devtoolbox.core.tools.Base64Tool
 import dev.devtoolbox.core.tools.CardTool
 import dev.devtoolbox.core.tools.CnpjTool
@@ -16,23 +15,18 @@ import dev.devtoolbox.core.tools.ImageBase64Tool
 import dev.devtoolbox.core.tools.JsonFormatterTool
 import dev.devtoolbox.core.tools.JsonStringParserTool
 import dev.devtoolbox.core.tools.JwtTool
-import dev.devtoolbox.core.tools.LengthUnitTool
 import dev.devtoolbox.core.tools.LoremTool
-import dev.devtoolbox.core.tools.MassUnitTool
 import dev.devtoolbox.core.tools.NrqlFormatterTool
 import dev.devtoolbox.core.tools.PhoneTool
 import dev.devtoolbox.core.tools.QrTool
 import dev.devtoolbox.core.tools.RegexTool
-import dev.devtoolbox.core.tools.SpeedUnitTool
 import dev.devtoolbox.core.tools.SqlFormatterTool
 import dev.devtoolbox.core.tools.StringCaseTool
 import dev.devtoolbox.core.tools.SubstringTool
-import dev.devtoolbox.core.tools.TemperatureUnitTool
 import dev.devtoolbox.core.tools.TimeUnitTool
 import dev.devtoolbox.core.tools.TimestampTool
 import dev.devtoolbox.core.tools.UrlTool
 import dev.devtoolbox.core.tools.UuidTool
-import dev.devtoolbox.core.tools.VolumeUnitTool
 import dev.devtoolbox.core.tools.YamlFormatterTool
 
 object ToolRegistry {
@@ -66,12 +60,6 @@ object ToolRegistry {
         TimeUnitTool,
         DataSizeUnitTool,
         DataRateUnitTool,
-        LengthUnitTool,
-        AreaUnitTool,
-        VolumeUnitTool,
-        MassUnitTool,
-        TemperatureUnitTool,
-        SpeedUnitTool,
     )
 
     private val byId: Map<String, Tool> = all.associateBy { it.id }

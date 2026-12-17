@@ -1,21 +1,14 @@
 package dev.devtoolbox.core
 
-import dev.devtoolbox.core.tools.AreaUnitTool
 import dev.devtoolbox.core.tools.DataRateUnitTool
 import dev.devtoolbox.core.tools.DataSizeUnitTool
-import dev.devtoolbox.core.tools.LengthUnitTool
-import dev.devtoolbox.core.tools.MassUnitTool
-import dev.devtoolbox.core.tools.SpeedUnitTool
-import dev.devtoolbox.core.tools.TemperatureUnitTool
 import dev.devtoolbox.core.tools.TimeUnitTool
-import dev.devtoolbox.core.tools.VolumeUnitTool
 import dev.devtoolbox.core.util.UnitConvert
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class UnitToolsTest {
@@ -61,9 +54,8 @@ class UnitToolsTest {
     @Test
     fun cleansFloatingPointArtifacts() {
         assertEquals("290", runUnits(TimeUnitTool, "0.29", "s").valuesById()["ms"])
-        assertEquals("98.6", runUnits(TemperatureUnitTool, "37", "C").valuesById()["F"])
-        assertEquals("0.01", runUnits(TemperatureUnitTool, "273.16", "K").valuesById()["C"])
-        assertEquals("0", runUnits(TemperatureUnitTool, "273.15", "K").valuesById()["C"])
+        assertEquals("1150", runUnits(DataSizeUnitTool, "1.15", "KB").valuesById()["B"])
+        assertEquals("570", runUnits(DataRateUnitTool, "0.57", "Gbps").valuesById()["Mbps"])
     }
 
     @Test
@@ -138,70 +130,22 @@ class UnitToolsTest {
         assertEquals("GBps", fromBytes.activeUnitId)
         assertEquals("8", fromBytes.valuesById()["Gbps"])
         assertEquals("8000", fromBytes.valuesById()["Mbps"])
-    }
 
-    @Test
-    fun convertsLengthAreaVolumeAndMassAccurately() {
-        val mile = runUnits(LengthUnitTool, "1", "mi").valuesById()
-        assertEquals("1.609344", mile["km"])
-        assertEquals("1609.344", mile["m"])
-        assertEquals("1760", mile["yd"])
-        assertEquals("5280", mile["ft"])
-        assertEquals("63360", mile["in"])
+        val fromLowerMegabits = runUnits(DataRateUnitTool, "80 mbps", "bps")
+        assertEquals("Mbps", fromLowerMegabits.activeUnitId)
+        assertEquals("10", fromLowerMegabits.valuesById()["MBps"])
 
-        val acre = runUnits(AreaUnitTool, "1", "ac").valuesById()
-        assertEquals("43560", acre["ft2"])
-        assertEquals("4046.8564224", acre["m2"])
-        assertEquals("0.01", runUnits(AreaUnitTool, "100 m2", "km2").valuesById()["ha"])
+        val fromMegabytesId = runUnits(DataRateUnitTool, "10 MBps", "bps")
+        assertEquals("MBps", fromMegabytesId.activeUnitId)
+        assertEquals("80", fromMegabytesId.valuesById()["Mbps"])
 
-        val gallon = runUnits(VolumeUnitTool, "1", "gal").valuesById()
-        assertEquals("3.785411784", gallon["L"])
-        assertEquals("128", gallon["floz"])
-        assertEquals("16", gallon["cup"])
-        assertEquals("2000", runUnits(VolumeUnitTool, "2 m3", "L").valuesById()["L"])
-
-        val pound = runUnits(MassUnitTool, "1", "lb").valuesById()
-        assertEquals("16", pound["oz"])
-        assertEquals("0.45359237", pound["kg"])
-        assertEquals("453.59237", pound["g"])
-    }
-
-    @Test
-    fun convertsTemperaturesAndWarnsBelowAbsoluteZero() {
-        val freezing = runUnits(TemperatureUnitTool, "0", "C")
-        assertNull(freezing.warning)
-        assertEquals("32", freezing.valuesById()["F"])
-        assertEquals("273.15", freezing.valuesById()["K"])
-
-        val boiling = runUnits(TemperatureUnitTool, "100", "C").valuesById()
-        assertEquals("212", boiling["F"])
-        assertEquals("373.15", boiling["K"])
-
-        val crossover = runUnits(TemperatureUnitTool, "-40", "C").valuesById()
-        assertEquals("-40", crossover["F"])
-        assertEquals("233.15", crossover["K"])
-
-        val absoluteZero = runUnits(TemperatureUnitTool, "-273.15", "C")
-        assertNull(absoluteZero.warning)
-        assertEquals("0", absoluteZero.valuesById()["K"])
-
-        val impossible = runUnits(TemperatureUnitTool, "-300", "C")
-        val warning = assertNotNull(impossible.warning)
-        assertTrue(warning.contains("zero absoluto"))
-        assertEquals("-26.85", impossible.valuesById()["K"])
-    }
-
-    @Test
-    fun convertsSpeedUnitsAccurately() {
-        assertEquals("10", runUnits(SpeedUnitTool, "36", "kmh").valuesById()["ms"])
-        assertEquals("1.852", runUnits(SpeedUnitTool, "1", "kn").valuesById()["kmh"])
-        assertEquals("1.609344", runUnits(SpeedUnitTool, "1", "mph").valuesById()["kmh"])
+        assertIs<ToolOutput.Failure>(DataRateUnitTool.run(ToolInput.Measure("100 MBPS", "bps")))
     }
 
     @Test
     fun roundTripsEveryUnitPairAcrossAllUnitTools() {
         val unitTools = ToolRegistry.all.filter { it.category == Category.Units }
-        assertTrue(unitTools.isNotEmpty())
+        assertEquals(3, unitTools.size)
 
         for (tool in unitTools) {
             val initial = (tool.run(tool.defaultInput) as ToolOutput.Success).body as ToolBody.Units
@@ -215,7 +159,7 @@ class UnitToolsTest {
                     val back = backText.toDouble()
                     assertTrue(
                         abs(back - 42.5) < 1e-4,
-                        "${tool.id}: $sourceId -> $targetId ($convertedText) -> $sourceId devolveu $backText",
+                        "${tool.id}: $sourceId -> $targetId ($convertedText) -> $sourceId returned $backText",
                     )
                 }
             }
@@ -232,18 +176,22 @@ class UnitToolsTest {
         assertEquals("0", runUnits(TimeUnitTool, "-0", "ms").valuesById()["s"])
 
         val tiny = runUnits(TimeUnitTool, "1", "ns").valuesById().getValue("wk")
-        assertTrue(tiny.contains("e-"), "esperava notação científica para 1 ns em semanas: $tiny")
+        assertTrue(tiny.contains("e-"), "expected scientific notation for 1 ns in weeks: $tiny")
 
         val huge = runUnits(TimeUnitTool, "1e16", "s").valuesById().getValue("s")
-        assertTrue(huge.contains("e16"), "esperava notação científica para 1e16: $huge")
+        assertTrue(huge.contains("e16"), "expected scientific notation for 1e16: $huge")
+
+        val overflowing = runUnits(TimeUnitTool, "1e305", "wk")
+        assertNotNull(overflowing.warning, "expected overflow warning when target unit exceeds finite range")
+        assertEquals("∞", overflowing.valuesById()["ns"])
     }
 
     @Test
     fun rejectsMalformedInputWhileKeepingBodyForTheUi() {
         for (bad in listOf("abc", "1.2.3", "1e", "1e+", "-", "100 200", "1_2__3")) {
             val out = TimeUnitTool.run(ToolInput.Measure(bad, "ms"))
-            assertIs<ToolOutput.Failure>(out, "deveria falhar para '$bad'")
-            val body = assertIs<ToolBody.Units>(out.body, "corpo preservado para '$bad'")
+            assertIs<ToolOutput.Failure>(out, "should fail for '$bad'")
+            val body = assertIs<ToolBody.Units>(out.body, "body should be preserved for '$bad'")
             assertEquals("ms", body.activeUnitId)
         }
 
