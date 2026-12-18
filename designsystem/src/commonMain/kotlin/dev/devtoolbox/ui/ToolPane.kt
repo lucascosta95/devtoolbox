@@ -34,6 +34,7 @@ import dev.devtoolbox.ui.layouts.QrLayout
 import dev.devtoolbox.ui.layouts.RegexLayout
 import dev.devtoolbox.ui.layouts.RowsLayout
 import dev.devtoolbox.ui.layouts.SubstringLayout
+import dev.devtoolbox.ui.layouts.UnitLayout
 import dev.devtoolbox.ui.layouts.ValidateLayout
 
 @Composable
@@ -76,10 +77,10 @@ fun ToolPane(
 
 private fun ToolBody?.hostsItsInput(): Boolean =
     this is ToolBody.Io || this is ToolBody.Image || this is ToolBody.Jwt ||
-        this is ToolBody.Regex || this is ToolBody.Substring
+        this is ToolBody.Regex || this is ToolBody.Substring || this is ToolBody.Units
 
 private fun ToolBody?.hostsItsError(): Boolean =
-    this is ToolBody.Jwt || this is ToolBody.Regex || this is ToolBody.Io
+    this is ToolBody.Jwt || this is ToolBody.Regex || this is ToolBody.Io || this is ToolBody.Units
 
 internal fun fallbackBody(toolId: String, input: ToolInput): ToolBody? = when {
     toolId == "jwt" && input is ToolInput.Text -> ToolBody.Jwt("", "", "", "", "")
@@ -213,6 +214,14 @@ private fun ToolBodyContent(
             body = body,
             toolId = toolId,
             onSelectionChange = { onInputChange(ToolInput.Image(it)) },
+        )
+        is ToolBody.Units -> UnitLayout(
+            body = body,
+            toolId = toolId,
+            input = currentInput as? ToolInput.Measure
+                ?: ToolInput.Measure(body.numericValue, body.activeUnitId),
+            error = error,
+            onInputChange = onInputChange,
         )
     }
 }

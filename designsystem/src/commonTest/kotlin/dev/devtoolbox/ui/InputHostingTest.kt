@@ -66,6 +66,19 @@ class InputHostingTest {
     }
 
     @Test
+    fun anInvalidUnitInputKeepsTheUnitBodyOnScreen() {
+        val input = ToolInput.Measure(value = "1500 km", unitId = "ms")
+
+        val output = ToolRegistry.byId("time")!!.run(input)
+
+        assertIs<ToolOutput.Failure>(output)
+        assertTrue(output.message.contains("km"))
+        val body = assertIs<ToolBody.Units>(output.body)
+        assertEquals("ms", body.activeUnitId)
+        assertEquals("1500", body.numericValue)
+    }
+
+    @Test
     fun toolsThatDoNotHostTheirInputHaveNoFallback() {
         assertNull(fallbackBody("base64", ToolInput.Text("abc")))
         assertNull(fallbackBody("cron", ToolInput.Text("0 9 L * *")))

@@ -63,7 +63,35 @@ sealed interface ToolBody {
         val source: EncodedImage? = null,
         val loading: Boolean = false,
     ) : ToolBody
+
+    data class Units(
+        val options: List<UnitOption>,
+        val activeUnitId: String,
+        val rawValue: String,
+        val numericValue: String,
+        val groups: List<UnitGroup>,
+        val warning: String? = null,
+    ) : ToolBody
 }
+
+data class UnitOption(
+    val id: String,
+    val symbol: String,
+    val label: String,
+)
+
+data class UnitRow(
+    val unitId: String,
+    val label: String,
+    val symbol: String,
+    val value: String,
+    val active: Boolean = false,
+)
+
+data class UnitGroup(
+    val title: String,
+    val rows: List<UnitRow>,
+)
 
 data class ImageDetails(
     val rows: List<Row>,

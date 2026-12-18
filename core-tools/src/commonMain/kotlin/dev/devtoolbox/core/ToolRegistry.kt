@@ -7,6 +7,8 @@ import dev.devtoolbox.core.tools.ColorTool
 import dev.devtoolbox.core.tools.CpfTool
 import dev.devtoolbox.core.tools.CronTool
 import dev.devtoolbox.core.tools.CurlFormatterTool
+import dev.devtoolbox.core.tools.DataRateUnitTool
+import dev.devtoolbox.core.tools.DataSizeUnitTool
 import dev.devtoolbox.core.tools.DiffTool
 import dev.devtoolbox.core.tools.HashTool
 import dev.devtoolbox.core.tools.ImageBase64Tool
@@ -21,6 +23,7 @@ import dev.devtoolbox.core.tools.RegexTool
 import dev.devtoolbox.core.tools.SqlFormatterTool
 import dev.devtoolbox.core.tools.StringCaseTool
 import dev.devtoolbox.core.tools.SubstringTool
+import dev.devtoolbox.core.tools.TimeUnitTool
 import dev.devtoolbox.core.tools.TimestampTool
 import dev.devtoolbox.core.tools.UrlTool
 import dev.devtoolbox.core.tools.UuidTool
@@ -54,6 +57,9 @@ object ToolRegistry {
         CnpjTool,
         PhoneTool,
         CardTool,
+        TimeUnitTool,
+        DataSizeUnitTool,
+        DataRateUnitTool,
     )
 
     private val byId: Map<String, Tool> = all.associateBy { it.id }
@@ -66,7 +72,9 @@ object ToolRegistry {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return all
         return all.filter {
-            it.name.lowercase().contains(q) || it.category.label.lowercase().contains(q)
+            it.name.lowercase().contains(q) ||
+                it.category.label.lowercase().contains(q) ||
+                it.keywords.any { keyword -> keyword.lowercase().contains(q) }
         }
     }
 

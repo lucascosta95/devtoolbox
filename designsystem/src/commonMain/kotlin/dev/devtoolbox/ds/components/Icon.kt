@@ -61,6 +61,10 @@ object PhosphorIcons {
         "image-square" to Res.drawable.ph_image_square,
         "arrows-clockwise" to Res.drawable.ph_arrows_clockwise,
         "trash" to Res.drawable.ph_trash,
+        "ruler" to Res.drawable.ph_ruler,
+        "timer" to Res.drawable.ph_timer,
+        "hard-drives" to Res.drawable.ph_hard_drives,
+        "network" to Res.drawable.ph_network,
     )
 
     private val filled: Map<String, DrawableResource> = mapOf(
