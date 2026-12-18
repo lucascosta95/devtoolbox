@@ -12,13 +12,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import dev.devtoolbox.core.ToolBody
 import dev.devtoolbox.ds.Nocturne
-import dev.devtoolbox.ds.components.Card
 import dev.devtoolbox.ds.components.CopyButton
 import dev.devtoolbox.ds.components.Divider
 import dev.devtoolbox.ds.components.LabelValueRow
 import dev.devtoolbox.ds.components.SecondaryButton
 import dev.devtoolbox.ds.components.StatusBadge
 import dev.devtoolbox.ds.components.Text
+import dev.devtoolbox.ui.panels.LocalPanelStore
+import dev.devtoolbox.ui.panels.PanelEdges
+import dev.devtoolbox.ui.panels.ResizableBlock
+import dev.devtoolbox.ui.panels.ResizableCard
 
 @Composable
 fun ValidateLayout(
@@ -27,6 +30,9 @@ fun ValidateLayout(
     onTryAnother: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val store = LocalPanelStore.current
+    val block = store.autoBlock("$toolId-validate")
+
     Column(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = Nocturne.space.sm),
@@ -35,50 +41,56 @@ fun ValidateLayout(
             SecondaryButton("Testar outro exemplo", onClick = onTryAnother)
         }
 
-        Card {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Nocturne.space.md),
+        ResizableBlock(block) {
+            ResizableCard(
+                block = block,
+                slot = "validate",
+                edges = PanelEdges(block = block, column = store.content),
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Nocturne.space.xs),
+                    horizontalArrangement = Arrangement.spacedBy(Nocturne.space.md),
                 ) {
-                    Text(
-                        body.value.ifEmpty { "—" },
-                        style = Nocturne.type.validatedValue,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (body.value.isNotEmpty()) {
-                        CopyButton(
-                            body.value,
-                            "$toolId-value",
-                            contentDescription = "Copiar valor validado",
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Nocturne.space.xs),
+                    ) {
+                        Text(
+                            body.value.ifEmpty { "—" },
+                            style = Nocturne.type.validatedValue,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
-                    }
-                }
-                StatusBadge(body.valid)
-            }
-
-            if (body.rows.isNotEmpty()) {
-                Box(Modifier.padding(top = Nocturne.space.xs)) { Divider() }
-                for ((index, row) in body.rows.withIndex()) {
-                    LabelValueRow(
-                        label = row.label,
-                        value = row.value,
-                        trailing = {
+                        if (body.value.isNotEmpty()) {
                             CopyButton(
-                                row.value,
-                                "$toolId-row$index",
-                                contentDescription = "Copiar ${row.label}",
+                                body.value,
+                                "$toolId-value",
+                                contentDescription = "Copiar valor validado",
                             )
-                        },
-                    )
-                    if (index != body.rows.lastIndex) Divider()
+                        }
+                    }
+                    StatusBadge(body.valid)
+                }
+
+                if (body.rows.isNotEmpty()) {
+                    Box(Modifier.padding(top = Nocturne.space.xs)) { Divider() }
+                    for ((index, row) in body.rows.withIndex()) {
+                        LabelValueRow(
+                            label = row.label,
+                            value = row.value,
+                            trailing = {
+                                CopyButton(
+                                    row.value,
+                                    "$toolId-row$index",
+                                    contentDescription = "Copiar ${row.label}",
+                                )
+                            },
+                        )
+                        if (index != body.rows.lastIndex) Divider()
+                    }
                 }
             }
         }

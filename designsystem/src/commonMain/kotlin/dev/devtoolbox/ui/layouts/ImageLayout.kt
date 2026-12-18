@@ -10,17 +10,15 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,16 +38,18 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.devtoolbox.core.ImageSelection
 import dev.devtoolbox.core.ToolBody
 import dev.devtoolbox.core.util.EncodedImage
 import dev.devtoolbox.ds.Nocturne
-import dev.devtoolbox.ds.components.Card
 import dev.devtoolbox.ds.components.CardKicker
 import dev.devtoolbox.ds.components.CopyButton
 import dev.devtoolbox.ds.components.Divider
@@ -63,18 +63,35 @@ import dev.devtoolbox.ui.decodeImage
 import dev.devtoolbox.ui.imageDropTarget
 import dev.devtoolbox.ui.ioDispatcher
 import dev.devtoolbox.ui.loadImageSelection
+import dev.devtoolbox.ui.panels.COPY_LABEL_RESERVE
+import dev.devtoolbox.ui.panels.LocalPanelStore
+import dev.devtoolbox.ui.panels.OutputPanel
+import dev.devtoolbox.ui.panels.PanelCard
+import dev.devtoolbox.ui.panels.PanelEdges
+import dev.devtoolbox.ui.panels.ResizableBlock
+import dev.devtoolbox.ui.panels.ResizableCard
+import dev.devtoolbox.ui.panels.ResizableEdgeBox
+import dev.devtoolbox.ui.panels.ResizableRow
+import dev.devtoolbox.ui.panels.SplitSide
 import dev.devtoolbox.ui.pickImageFile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val DROP_ZONE_WIDTH = 168.dp
+private val HEADER_HEIGHT = 220.dp
+
+private val MIN_HEADER_HEIGHT = 160.dp
+
+private val MIN_DROP_ZONE_WIDTH = 168.dp
+
+private const val HEADER_INITIAL_SPLIT = 0.28f
 
 private val EMPTY_ZONE_MIN_HEIGHT = 148.dp
+
 private val PREVIEW_MIN_HEIGHT = 112.dp
 
 private val FILE_LABEL_WIDTH = 108.dp
 
-private val DATA_URI_MAX_HEIGHT = 120.dp
+private val DATA_URI_HEIGHT = 140.dp
 
 @Composable
 fun ImageLayout(
@@ -84,6 +101,17 @@ fun ImageLayout(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val store = LocalPanelStore.current
+    val headerBlock = store.block(
+        key = "$toolId-header",
+        initialHeight = HEADER_HEIGHT,
+        minHeight = MIN_HEADER_HEIGHT,
+        initialSplit = HEADER_INITIAL_SPLIT,
+        minPanelWidth = MIN_DROP_ZONE_WIDTH,
+    )
+    val uriBlock = store.block("$toolId-uri", DATA_URI_HEIGHT)
+    val snippetsBlock = store.autoBlock("$toolId-snippets")
 
     fun load(file: PickedFile) {
         scope.launch {
@@ -93,77 +121,112 @@ fun ImageLayout(
     }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Nocturne.space.sm)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(Nocturne.space.sm),
-        ) {
-            ImageColumn(
-                source = body.source,
-                onPick = { scope.launch { pickImageFile()?.let(::load) } },
-                onFileDropped = ::load,
-                onRemove = { onSelectionChange(ImageSelection.Empty) },
-            )
-
-            val loaded = body.details
-            Card(Modifier.weight(1f).fillMaxHeight()) {
-                CardKicker("Arquivo carregado")
-                when {
-                    body.loading -> Placeholder("Lendo e codificando…")
-                    loaded == null -> Placeholder("Nenhuma imagem carregada ainda.")
-                    else -> Column(Modifier.padding(top = Nocturne.space.xs)) {
-                        for ((index, row) in loaded.rows.withIndex()) {
-                            LabelValueRow(
-                                label = row.label,
-                                value = row.value,
-                                labelWidth = FILE_LABEL_WIDTH,
-                            )
-                            if (index != loaded.rows.lastIndex) Divider()
+        ResizableBlock(headerBlock) {
+            ResizableRow(
+                block = headerBlock,
+                left = {
+                    ResizableEdgeBox(
+                        edges = PanelEdges(block = headerBlock, splitSide = SplitSide.End),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        ImageColumn(
+                            source = body.source,
+                            onPick = { scope.launch { pickImageFile()?.let(::load) } },
+                            onFileDropped = ::load,
+                            onRemove = { onSelectionChange(ImageSelection.Empty) },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                },
+                right = {
+                    val loaded = body.details
+                    PanelCard(
+                        kicker = "Arquivo carregado",
+                        height = headerBlock.height,
+                        modifier = Modifier.fillMaxWidth(),
+                        edges = PanelEdges(
+                            block = headerBlock,
+                            splitSide = SplitSide.Start,
+                            column = store.content,
+                        ),
+                    ) {
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .onGloballyPositioned {
+                                        headerBlock.reportContentHeight(
+                                            "meta",
+                                            with(density) { it.size.height.toDp() },
+                                        )
+                                    },
+                            ) {
+                                when {
+                                    body.loading -> Placeholder("Lendo e codificando…")
+                                    loaded == null -> Placeholder("Nenhuma imagem carregada ainda.")
+                                    else -> {
+                                        for ((index, row) in loaded.rows.withIndex()) {
+                                            LabelValueRow(
+                                                label = row.label,
+                                                value = row.value,
+                                                labelWidth = FILE_LABEL_WIDTH,
+                                            )
+                                            if (index != loaded.rows.lastIndex) Divider()
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
-                }
-            }
+                },
+            )
         }
 
         val details = body.details ?: return@Column
 
-        Card(Modifier.fillMaxWidth()) {
-            CardKicker("Data URI") {
-                CopyButton(details.dataUri, "$toolId-uri", label = "Copiar")
-            }
-            Box(
-                Modifier
-                    .padding(top = Nocturne.space.xs)
-                    .heightIn(max = DATA_URI_MAX_HEIGHT)
-                    .clip(RoundedCornerShape(Nocturne.radii.sm)),
-            ) {
-                Text(details.dataUri, style = Nocturne.type.mono, color = Nocturne.colors.text(0.9f))
-            }
+        ResizableBlock(uriBlock) {
+            OutputPanel(
+                kicker = "Data URI",
+                text = AnnotatedString(details.dataUri),
+                block = uriBlock,
+                slot = "uri",
+                modifier = Modifier.fillMaxWidth(),
+                trailingReserve = COPY_LABEL_RESERVE,
+                edges = PanelEdges(block = uriBlock, column = store.content),
+                trailing = { CopyButton(details.dataUri, "$toolId-uri", label = "Copiar") },
+            )
         }
 
-        Card(Modifier.fillMaxWidth()) {
-            CardKicker("Snippets")
-            Column(Modifier.padding(top = Nocturne.space.xs)) {
-                for ((index, snippet) in details.snippets.withIndex()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = Nocturne.space.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Nocturne.space.sm),
-                    ) {
-                        Tag(snippet.label)
-                        Text(
-                            snippet.value,
-                            style = Nocturne.type.mono,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        CopyButton(
-                            snippet.value,
-                            "$toolId-snippet$index",
-                            contentDescription = "Copiar snippet ${snippet.label}",
-                        )
+        ResizableBlock(snippetsBlock) {
+            ResizableCard(
+                block = snippetsBlock,
+                slot = "snippets",
+                edges = PanelEdges(block = snippetsBlock, column = store.content),
+            ) {
+                CardKicker("Snippets")
+                Column(Modifier.padding(top = Nocturne.space.xs)) {
+                    for ((index, snippet) in details.snippets.withIndex()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = Nocturne.space.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Nocturne.space.sm),
+                        ) {
+                            Tag(snippet.label)
+                            Text(
+                                snippet.value,
+                                style = Nocturne.type.mono,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            CopyButton(
+                                snippet.value,
+                                "$toolId-snippet$index",
+                                contentDescription = "Copiar snippet ${snippet.label}",
+                            )
+                        }
+                        if (index != details.snippets.lastIndex) Divider()
                     }
-                    if (index != details.snippets.lastIndex) Divider()
                 }
             }
         }
@@ -176,13 +239,12 @@ private fun ImageColumn(
     onPick: () -> Unit,
     onFileDropped: (PickedFile) -> Unit,
     onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var dragging by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier
-            .width(DROP_ZONE_WIDTH)
-            .fillMaxHeight()
+        modifier = modifier
             .imageDropTarget(
                 onDragStateChange = { dragging = it },
                 onFileDropped = onFileDropped,
@@ -299,7 +361,7 @@ private fun Placeholder(text: String) {
     }
 }
 
-private fun Modifier.dashedBorder(color: Color, radius: androidx.compose.ui.unit.Dp) = drawBehind {
+private fun Modifier.dashedBorder(color: Color, radius: Dp) = drawBehind {
     val stroke = Stroke(
         width = 1.dp.toPx(),
         pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
@@ -308,8 +370,8 @@ private fun Modifier.dashedBorder(color: Color, radius: androidx.compose.ui.unit
     val inset = stroke.width / 2f
     drawRoundRect(
         color = color,
-        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
-        size = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2),
+        topLeft = Offset(inset, inset),
+        size = Size(size.width - inset * 2, size.height - inset * 2),
         cornerRadius = corner,
         style = stroke,
     )

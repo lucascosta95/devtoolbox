@@ -17,11 +17,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.devtoolbox.core.ToolBody
 import dev.devtoolbox.ds.Nocturne
-import dev.devtoolbox.ds.components.Card
 import dev.devtoolbox.ds.components.CopyButton
 import dev.devtoolbox.ds.components.Divider
 import dev.devtoolbox.ds.components.LabelValueRow
 import dev.devtoolbox.ds.components.SecondaryButton
+import dev.devtoolbox.ui.panels.LocalPanelStore
+import dev.devtoolbox.ui.panels.PanelEdges
+import dev.devtoolbox.ui.panels.ResizableBlock
+import dev.devtoolbox.ui.panels.ResizableCard
 
 @Composable
 fun RowsLayout(
@@ -30,6 +33,9 @@ fun RowsLayout(
     onRegenerate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val store = LocalPanelStore.current
+    val block = store.autoBlock("$toolId-rows")
+
     Column(modifier.fillMaxWidth()) {
         if (body.regenerable) {
             Row(
@@ -40,21 +46,27 @@ fun RowsLayout(
             }
         }
 
-        Card {
-            for ((index, row) in body.rows.withIndex()) {
-                row.swatch?.let { Swatch(it) }
-                LabelValueRow(
-                    label = row.label,
-                    value = row.value,
-                    trailing = {
-                        CopyButton(
-                            row.value,
-                            "$toolId-row$index",
-                            contentDescription = "Copiar ${row.label}",
-                        )
-                    },
-                )
-                if (index != body.rows.lastIndex) Divider()
+        ResizableBlock(block) {
+            ResizableCard(
+                block = block,
+                slot = "rows",
+                edges = PanelEdges(block = block, column = store.content),
+            ) {
+                for ((index, row) in body.rows.withIndex()) {
+                    row.swatch?.let { Swatch(it) }
+                    LabelValueRow(
+                        label = row.label,
+                        value = row.value,
+                        trailing = {
+                            CopyButton(
+                                row.value,
+                                "$toolId-row$index",
+                                contentDescription = "Copiar ${row.label}",
+                            )
+                        },
+                    )
+                    if (index != body.rows.lastIndex) Divider()
+                }
             }
         }
     }

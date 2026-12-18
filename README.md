@@ -145,7 +145,7 @@ JDK.
 
 ```bash
 ./gradlew :app-desktop:run          # run the app
-./gradlew allTests                  # 371 tests
+./gradlew allTests                  # 376 tests
 ./gradlew :app-desktop:screenshot   # render every screen to PNG, no display needed
 ./gradlew :app-desktop:packageDeb   # installer for the current platform
 ```

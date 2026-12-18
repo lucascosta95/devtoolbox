@@ -133,6 +133,61 @@ fun main(args: Array<String>) {
                 }
             },
         ),
+        Shot(
+            name = "diff-redimensionado",
+            state = AppState(selectedId = "diff"),
+            panels = PanelStore().apply {
+                block("diff-pair", 170.dp, minHeight = 120.dp).apply {
+                    resizeTo(230.dp)
+                    splitTo(0.38f)
+                }
+            },
+        ),
+        Shot(
+            name = "img64-redimensionado",
+            state = AppState(
+                selectedId = "img64",
+                inputs = mapOf("img64" to ToolInput.Image(sampleImage())),
+            ),
+            panels = PanelStore().apply {
+                block(
+                    key = "img64-header",
+                    initialHeight = 220.dp,
+                    minHeight = 160.dp,
+                    initialSplit = 0.28f,
+                    minPanelWidth = 168.dp,
+                ).apply {
+                    resizeTo(250.dp)
+                    splitTo(0.38f)
+                }
+                block("img64-uri", 140.dp).resizeTo(210.dp)
+            },
+        ),
+        Shot(
+            name = "qr-redimensionado",
+            state = AppState(selectedId = "qr"),
+            panels = PanelStore().apply {
+                content.resizeTo(900.dp)
+                block(
+                    key = "qr-qr",
+                    initialHeight = 240.dp,
+                    minHeight = 160.dp,
+                    initialSplit = 0.36f,
+                    minPanelWidth = 180.dp,
+                ).apply {
+                    resizeTo(320.dp)
+                    splitTo(0.44f)
+                }
+            },
+        ),
+        Shot(
+            name = "unidades-alargadas",
+            state = AppState(selectedId = "data-size"),
+            panels = PanelStore().apply {
+                content.resizeTo(900.dp)
+                autoBlock("data-size-group-0").resizeTo(160.dp)
+            },
+        ),
     )
 
     for (shot in shots) {
