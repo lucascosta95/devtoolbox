@@ -58,6 +58,7 @@ fun ToolPane(
 
         if (!body.hostsItsInput()) {
             ToolInputEditor(
+                toolId = tool.id,
                 input = currentInput,
                 onChange = onInputChange,
                 singleLine = tool.singleLineInput,

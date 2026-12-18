@@ -16,21 +16,37 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.devtoolbox.ds.AccentColor
 import dev.devtoolbox.ds.NocturneTheme
 import dev.devtoolbox.ds.Palettes
+import dev.devtoolbox.ds.components.Text
+import dev.devtoolbox.ui.panels.ContentColumn
+import dev.devtoolbox.ui.panels.INITIAL_CONTENT_WIDTH
 import dev.devtoolbox.ui.panels.InputPanel
+import dev.devtoolbox.ui.panels.LocalPanelStore
 import dev.devtoolbox.ui.panels.PanelBlock
 import dev.devtoolbox.ui.panels.PanelEdges
+import dev.devtoolbox.ui.panels.PanelStore
+import dev.devtoolbox.ui.panels.ResizableBlock
+import dev.devtoolbox.ui.panels.ResizableCard
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 private const val PANEL = "panel"
+
+private const val AUTO_CARD = "auto-card"
 
 private val PANEL_WIDTH = 300.dp
 
@@ -86,6 +102,104 @@ class PanelInteractionTest {
 
             onNode(hasSetTextAction()).assertIsNotFocused()
             assertHeightGrew(block)
+        }
+    }
+
+    @Test
+    fun draggingTheColumnResizeHandleWidensAndDoubleClickingResets() {
+        runDesktopComposeUiTest(width = 1280, height = 760) {
+            val panels = PanelStore()
+
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    App(
+                        initialState = AppState(selectedId = "cpf"),
+                        panels = panels,
+                    )
+                }
+            }
+
+            val handle = onNodeWithContentDescription("Redimensionar largura da área de conteúdo")
+            handle.performMouseInput {
+                moveTo(center)
+                press()
+                moveBy(Offset(40f, 0f))
+                moveBy(Offset(40f, 0f))
+                release()
+            }
+
+            assertTrue(
+                panels.content.width > INITIAL_CONTENT_WIDTH,
+                "dragging the column handle should widen the content column, got ${panels.content.width}",
+            )
+
+            handle.performMouseInput { doubleClick(center) }
+
+            assertEquals(INITIAL_CONTENT_WIDTH, panels.content.width)
+        }
+    }
+
+    @Test
+    fun draggingAnAutoHeightCardCornerResizesBothAxesAndFitRestoresAutoHeight() {
+        runComposeUiTest {
+            val store = PanelStore()
+            store.content.reportAvailable(1_000.dp)
+            val block = store.autoBlock("test-auto")
+
+            setContent {
+                AutoCardHarness(store = store, block = block, column = store.content)
+            }
+
+            assertTrue(block.isAutoHeight)
+            val initialHeight = block.measuredBlockHeight
+            assertTrue(initialHeight > 0.dp)
+
+            onNodeWithTag(AUTO_CARD).performMouseInput {
+                moveTo(Offset(right - 4f, bottom - 4f))
+                press()
+                moveBy(Offset(50f, 40f))
+                moveBy(Offset(50f, 40f))
+                release()
+            }
+
+            assertFalse(block.isAutoHeight)
+            assertTrue(
+                block.height > initialHeight,
+                "dragging the bottom-right corner should grow height beyond $initialHeight, got ${block.height}",
+            )
+            assertTrue(
+                store.content.width > INITIAL_CONTENT_WIDTH,
+                "dragging the bottom-right corner should widen column beyond $INITIAL_CONTENT_WIDTH, got ${store.content.width}",
+            )
+
+            onNodeWithContentDescription("Ajustar a altura ao conteúdo").performClick()
+
+            assertTrue(block.isAutoHeight)
+        }
+    }
+
+    @Composable
+    private fun AutoCardHarness(store: PanelStore, block: PanelBlock, column: ContentColumn) {
+        CompositionLocalProvider(
+            LocalDensity provides Density(1f),
+            LocalPanelStore provides store,
+        ) {
+            NocturneTheme(Palettes.NocturneDark, AccentColor.Teal) {
+                Box(Modifier.size(900.dp, 600.dp)) {
+                    ResizableBlock(block) {
+                        ResizableCard(
+                            block = block,
+                            slot = "auto",
+                            modifier = Modifier.fillMaxWidth().testTag(AUTO_CARD),
+                            edges = PanelEdges(block = block, column = column),
+                        ) {
+                            repeat(6) { index ->
+                                Text("Row $index")
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

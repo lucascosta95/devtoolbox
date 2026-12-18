@@ -145,7 +145,7 @@ nenhuma: usa o cliente HTTP que já vem na JDK.
 
 ```bash
 ./gradlew :app-desktop:run          # roda o app
-./gradlew allTests                  # 371 testes
+./gradlew allTests                  # 376 testes
 ./gradlew :app-desktop:screenshot   # renderiza cada tela em PNG, sem abrir display
 ./gradlew :app-desktop:packageDeb   # instalador da plataforma atual
 ```

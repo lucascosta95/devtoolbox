@@ -28,8 +28,12 @@ const val EVEN_SPLIT = 0.5f
 fun clampPanelHeight(height: Dp, minHeight: Dp = MIN_PANEL_HEIGHT): Dp =
     height.coerceIn(minHeight, maxOf(minHeight, MAX_PANEL_HEIGHT))
 
-fun clampSplit(fraction: Float, rowWidth: Dp): Float {
-    val smallest = if (rowWidth > 0.dp) MIN_SPLIT_PANEL_WIDTH / rowWidth else 0f
+fun clampSplit(
+    fraction: Float,
+    rowWidth: Dp,
+    minPanelWidth: Dp = MIN_SPLIT_PANEL_WIDTH,
+): Float {
+    val smallest = if (rowWidth > 0.dp) minPanelWidth / rowWidth else 0f
     val largest = 1f - smallest
     return if (smallest > largest) EVEN_SPLIT else fraction.coerceIn(smallest, largest)
 }
@@ -42,30 +46,56 @@ fun clampContentWidth(width: Dp, available: Dp): Dp =
 
 @Stable
 class PanelBlock(
-    initialHeight: Dp,
+    initialHeight: Dp? = null,
     val minHeight: Dp = MIN_PANEL_HEIGHT,
     initialSplit: Float = EVEN_SPLIT,
+    val minPanelWidth: Dp = MIN_SPLIT_PANEL_WIDTH,
 ) {
 
-    var height: Dp by mutableStateOf(clampPanelHeight(initialHeight, minHeight))
+    private val autoHeightByDefault = initialHeight == null
+
+    private var explicitHeight: Dp? by mutableStateOf(
+        initialHeight?.let { clampPanelHeight(it, minHeight) },
+    )
+
+    var measuredBlockHeight: Dp by mutableStateOf(0.dp)
         private set
+
+    val isAutoHeight: Boolean
+        get() = explicitHeight == null
+
+    val height: Dp
+        get() = explicitHeight ?: clampPanelHeight(
+            if (measuredBlockHeight > 0.dp) measuredBlockHeight else minHeight,
+            minHeight,
+        )
 
     var rowWidth: Dp by mutableStateOf(0.dp)
         private set
 
-    var split: Float by mutableStateOf(clampSplit(initialSplit, 0.dp))
+    var split: Float by mutableStateOf(clampSplit(initialSplit, 0.dp, minPanelWidth))
         private set
 
     private val contentHeights = HashMap<String, Dp>()
 
-    fun resizeTo(value: Dp) {
-        height = clampPanelHeight(value, minHeight)
+    fun reportRenderedHeight(value: Dp) {
+        if (value > 0.dp) measuredBlockHeight = value
     }
 
-    fun resizeBy(delta: Dp) = resizeTo(height + delta)
+    fun resizeTo(value: Dp) {
+        explicitHeight = clampPanelHeight(value, minHeight)
+    }
+
+    fun resizeBy(delta: Dp) {
+        val base = explicitHeight
+            ?: measuredBlockHeight.takeIf { it > 0.dp }
+            ?: tallestContent?.let { fitPanelHeight(it, minHeight) }
+            ?: minHeight
+        resizeTo(base + delta)
+    }
 
     fun splitTo(fraction: Float) {
-        split = clampSplit(fraction, rowWidth)
+        split = clampSplit(fraction, rowWidth, minPanelWidth)
     }
 
     fun splitBy(delta: Float) = splitTo(split + delta)
@@ -79,7 +109,7 @@ class PanelBlock(
     fun reportRowWidth(value: Dp) {
         if (value == rowWidth) return
         rowWidth = value
-        split = clampSplit(split, value)
+        split = clampSplit(split, value, minPanelWidth)
     }
 
     fun reportContentHeight(slot: String, value: Dp) {
@@ -89,7 +119,11 @@ class PanelBlock(
     val tallestContent: Dp? get() = contentHeights.values.maxOrNull()
 
     fun fitToContent() {
-        resizeTo(fitPanelHeight(tallestContent ?: return, minHeight))
+        if (autoHeightByDefault) {
+            explicitHeight = null
+        } else {
+            resizeTo(fitPanelHeight(tallestContent ?: return, minHeight))
+        }
     }
 }
 
@@ -130,7 +164,19 @@ class PanelStore {
         initialHeight: Dp,
         minHeight: Dp = MIN_PANEL_HEIGHT,
         initialSplit: Float = EVEN_SPLIT,
-    ): PanelBlock = blocks.getOrPut(key) { PanelBlock(initialHeight, minHeight, initialSplit) }
+        minPanelWidth: Dp = MIN_SPLIT_PANEL_WIDTH,
+    ): PanelBlock = blocks.getOrPut(key) {
+        PanelBlock(initialHeight, minHeight, initialSplit, minPanelWidth)
+    }
+
+    fun autoBlock(
+        key: String,
+        minHeight: Dp = MIN_PANEL_HEIGHT,
+        initialSplit: Float = EVEN_SPLIT,
+        minPanelWidth: Dp = MIN_SPLIT_PANEL_WIDTH,
+    ): PanelBlock = blocks.getOrPut(key) {
+        PanelBlock(null, minHeight, initialSplit, minPanelWidth)
+    }
 }
 
 val LocalPanelStore = staticCompositionLocalOf { PanelStore() }

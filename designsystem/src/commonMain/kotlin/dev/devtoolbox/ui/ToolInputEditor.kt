@@ -3,10 +3,8 @@ package dev.devtoolbox.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -17,94 +15,139 @@ import dev.devtoolbox.ds.Nocturne
 import dev.devtoolbox.ds.components.Card
 import dev.devtoolbox.ds.components.CardKicker
 import dev.devtoolbox.ds.components.CodeTextField
+import dev.devtoolbox.ds.components.CopyButton
 import dev.devtoolbox.ds.components.TextField
+import dev.devtoolbox.ui.panels.HorizontalResizableBox
+import dev.devtoolbox.ui.panels.InputPanel
+import dev.devtoolbox.ui.panels.LocalPanelStore
+import dev.devtoolbox.ui.panels.PanelEdges
+import dev.devtoolbox.ui.panels.ResizableBlock
+import dev.devtoolbox.ui.panels.ResizableRow
+import dev.devtoolbox.ui.panels.SplitSide
+
+private val MULTILINE_INPUT_HEIGHT = 120.dp
+
+private val PAIR_INPUT_HEIGHT = 170.dp
+
+private val MIN_PAIR_INPUT_HEIGHT = 120.dp
 
 @Composable
 fun ToolInputEditor(
+    toolId: String,
     input: ToolInput,
     onChange: (ToolInput) -> Unit,
     modifier: Modifier = Modifier,
     singleLine: Boolean = false,
 ) {
+    val store = LocalPanelStore.current
+
     when (input) {
-        is ToolInput.Text -> Card(modifier.fillMaxWidth()) {
-            CardKicker("Entrada")
-            Box(Modifier.padding(top = Nocturne.space.xs)) {
-                if (singleLine) {
-                    TextField(
-                        value = input.value,
-                        onValueChange = { onChange(input.copy(value = it)) },
-                        placeholder = "Digite aqui…",
-                        framed = false,
-                        textStyle = Nocturne.type.mono,
-                    )
-                } else {
-                    CodeTextField(
-                        value = input.value,
-                        onValueChange = { onChange(input.copy(value = it)) },
-                        placeholder = "Cole ou digite aqui…",
-                        minHeight = 110.dp,
-                    )
-                }
-            }
-        }
-
-        is ToolInput.Pair -> Row(
-            modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(Nocturne.space.sm),
-        ) {
-            Card(Modifier.weight(1f)) {
-                CardKicker("Original")
-                Box(Modifier.padding(top = Nocturne.space.xs)) {
-                    CodeTextField(
-                        value = input.left,
-                        onValueChange = { onChange(input.copy(left = it)) },
-                        minHeight = 150.dp,
-                    )
-                }
-            }
-            Card(Modifier.weight(1f)) {
-                CardKicker("Modificado")
-                Box(Modifier.padding(top = Nocturne.space.xs)) {
-                    CodeTextField(
-                        value = input.right,
-                        onValueChange = { onChange(input.copy(right = it)) },
-                        minHeight = 150.dp,
-                    )
-                }
-            }
-        }
-
-        is ToolInput.Pattern -> Card(modifier.fillMaxWidth()) {
-            CardKicker("Entrada")
-            Column(
-                Modifier.padding(top = Nocturne.space.xs),
-                verticalArrangement = Arrangement.spacedBy(Nocturne.space.xs),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Nocturne.space.sm)) {
-                    Box(Modifier.weight(1f)) {
+        is ToolInput.Text -> if (singleLine) {
+            HorizontalResizableBox(store.content, modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth()) {
+                    CardKicker("Entrada")
+                    Box(Modifier.padding(top = Nocturne.space.xs)) {
                         TextField(
-                            value = input.pattern,
-                            onValueChange = { onChange(input.copy(pattern = it)) },
-                            placeholder = "padrão",
-                            textStyle = Nocturne.type.mono,
-                        )
-                    }
-                    Box(Modifier.width(96.dp)) {
-                        TextField(
-                            value = input.flags,
-                            onValueChange = { onChange(input.copy(flags = it)) },
-                            placeholder = "flags",
+                            value = input.value,
+                            onValueChange = { onChange(input.copy(value = it)) },
+                            placeholder = "Digite aqui…",
+                            framed = false,
                             textStyle = Nocturne.type.mono,
                         )
                     }
                 }
-                CodeTextField(
-                    value = input.subject,
-                    onValueChange = { onChange(input.copy(subject = it)) },
-                    placeholder = "string de teste",
-                    minHeight = 80.dp,
+            }
+        } else {
+            val block = store.block("$toolId-input", MULTILINE_INPUT_HEIGHT)
+            ResizableBlock(block, modifier) {
+                InputPanel(
+                    kicker = "Entrada",
+                    value = input.value,
+                    onValueChange = { onChange(input.copy(value = it)) },
+                    block = block,
+                    slot = "input",
+                    modifier = Modifier.fillMaxWidth(),
+                    edges = PanelEdges(block = block, column = store.content),
+                    trailing = {
+                        CopyButton(input.value, "$toolId-input", contentDescription = "Copiar entrada")
+                    },
                 )
+            }
+        }
+
+        is ToolInput.Pair -> {
+            val block = store.block("$toolId-pair", PAIR_INPUT_HEIGHT, minHeight = MIN_PAIR_INPUT_HEIGHT)
+            ResizableBlock(block, modifier) {
+                ResizableRow(
+                    block = block,
+                    left = {
+                        InputPanel(
+                            kicker = "Original",
+                            value = input.left,
+                            onValueChange = { onChange(input.copy(left = it)) },
+                            block = block,
+                            slot = "left",
+                            modifier = Modifier.fillMaxWidth(),
+                            edges = PanelEdges(block = block, splitSide = SplitSide.End),
+                            trailing = {
+                                CopyButton(input.left, "$toolId-left", contentDescription = "Copiar original")
+                            },
+                        )
+                    },
+                    right = {
+                        InputPanel(
+                            kicker = "Modificado",
+                            value = input.right,
+                            onValueChange = { onChange(input.copy(right = it)) },
+                            block = block,
+                            slot = "right",
+                            modifier = Modifier.fillMaxWidth(),
+                            edges = PanelEdges(
+                                block = block,
+                                splitSide = SplitSide.Start,
+                                column = store.content,
+                            ),
+                            trailing = {
+                                CopyButton(input.right, "$toolId-right", contentDescription = "Copiar modificado")
+                            },
+                        )
+                    },
+                )
+            }
+        }
+
+        is ToolInput.Pattern -> HorizontalResizableBox(store.content, modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth()) {
+                CardKicker("Entrada")
+                Column(
+                    Modifier.padding(top = Nocturne.space.xs),
+                    verticalArrangement = Arrangement.spacedBy(Nocturne.space.xs),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Nocturne.space.sm)) {
+                        Box(Modifier.weight(1f)) {
+                            TextField(
+                                value = input.pattern,
+                                onValueChange = { onChange(input.copy(pattern = it)) },
+                                placeholder = "padrão",
+                                textStyle = Nocturne.type.mono,
+                            )
+                        }
+                        Box(Modifier.width(96.dp)) {
+                            TextField(
+                                value = input.flags,
+                                onValueChange = { onChange(input.copy(flags = it)) },
+                                placeholder = "flags",
+                                textStyle = Nocturne.type.mono,
+                            )
+                        }
+                    }
+                    CodeTextField(
+                        value = input.subject,
+                        onValueChange = { onChange(input.copy(subject = it)) },
+                        placeholder = "string de teste",
+                        minHeight = 80.dp,
+                    )
+                }
             }
         }
 

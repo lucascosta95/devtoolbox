@@ -3,11 +3,16 @@ package dev.devtoolbox.ui.panels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +48,8 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
@@ -69,9 +76,15 @@ private val CORNER_BAND = 13.dp
 
 private val HANDLE_HEIGHT = 14.dp
 
+private val COLUMN_HANDLE_WIDTH = 16.dp
+
 private val GRIP_WIDTH = 46.dp
 
 private val GRIP_HEIGHT = 3.dp
+
+private val COLUMN_GRIP_WIDTH = 3.dp
+
+private val COLUMN_GRIP_HEIGHT = 46.dp
 
 private val DIVIDER_WIDTH = 26.dp
 
@@ -426,6 +439,145 @@ fun PanelCard(
             }
         }
 
-        PanelEdgeBands(edges)
+        Box(Modifier.matchParentSize()) {
+            PanelEdgeBands(edges)
+        }
+    }
+}
+
+@Composable
+fun ContentColumnResizeHandle(
+    column: ContentColumn,
+    modifier: Modifier = Modifier,
+) {
+    val colors = Nocturne.colors
+    val density = LocalDensity.current
+    val store = LocalPanelStore.current
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    var dragging by remember { mutableStateOf(false) }
+
+    val gripColor = when {
+        dragging -> colors.accent
+        hovered -> colors.text(0.48f)
+        else -> colors.text(CHROME_ALPHA)
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .width(COLUMN_HANDLE_WIDTH)
+            .hoverable(interaction)
+            .pointerHoverIcon(horizontalResizeCursor)
+            .semantics { contentDescription = "Redimensionar largura da área de conteúdo" }
+            .pointerInput(column) {
+                detectDragGestures(
+                    onDragStart = {
+                        dragging = true
+                        store.dragCursor = horizontalResizeCursor
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        store.dragCursor = null
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        store.dragCursor = null
+                    },
+                ) { change, dragAmount ->
+                    change.consume()
+                    column.resizeBy(with(density) { dragAmount.x.toDp() })
+                }
+            }
+            .pointerInput(column) {
+                detectTapGestures(onTap = {}, onDoubleTap = { column.reset() })
+            },
+    ) {
+        Box(
+            Modifier
+                .size(COLUMN_GRIP_WIDTH, COLUMN_GRIP_HEIGHT)
+                .clip(RoundedCornerShape(Nocturne.radii.sm))
+                .background(gripColor),
+        )
+    }
+}
+
+@Composable
+fun ResizableEdgeBox(
+    edges: PanelEdges,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(modifier) {
+        content()
+        Box(Modifier.matchParentSize()) {
+            PanelEdgeBands(edges)
+        }
+    }
+}
+
+@Composable
+fun HorizontalResizableBox(
+    column: ContentColumn,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) = ResizableEdgeBox(
+    edges = PanelEdges(column = column),
+    modifier = modifier,
+    content = content,
+)
+
+@Composable
+fun ResizableCard(
+    block: PanelBlock,
+    slot: String,
+    modifier: Modifier = Modifier,
+    edges: PanelEdges = PanelEdges(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val density = LocalDensity.current
+    val autoHeight = block.isAutoHeight
+
+    val boxModifier = if (autoHeight) {
+        modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = block.minHeight)
+            .onGloballyPositioned {
+                block.reportRenderedHeight(with(density) { it.size.height.toDp() })
+            }
+    } else {
+        modifier
+            .fillMaxWidth()
+            .height(block.height)
+    }
+
+    Box(boxModifier) {
+        Card(if (autoHeight) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
+            if (autoHeight) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned {
+                            block.reportContentHeight(slot, with(density) { it.size.height.toDp() })
+                        },
+                    content = content,
+                )
+            } else {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned {
+                                block.reportContentHeight(slot, with(density) { it.size.height.toDp() })
+                            },
+                        content = content,
+                    )
+                }
+            }
+        }
+
+        Box(Modifier.matchParentSize()) {
+            PanelEdgeBands(edges)
+        }
     }
 }

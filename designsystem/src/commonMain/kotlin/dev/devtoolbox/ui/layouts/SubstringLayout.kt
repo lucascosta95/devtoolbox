@@ -25,6 +25,7 @@ import dev.devtoolbox.ds.components.CopyButton
 import dev.devtoolbox.ds.components.OutlinedButton
 import dev.devtoolbox.ds.components.Text
 import dev.devtoolbox.ds.components.TextField
+import dev.devtoolbox.ui.panels.HorizontalResizableBox
 import dev.devtoolbox.ui.panels.InputPanel
 import dev.devtoolbox.ui.panels.LocalPanelStore
 import dev.devtoolbox.ui.panels.OutputPanel
@@ -87,13 +88,15 @@ fun SubstringLayout(
                 placeholder = "até o fim",
                 modifier = Modifier.weight(1f),
             )
-            ModesCard(
-                multiLine = input.multiLine,
-                reverse = input.reverse,
-                onMultiLineChange = { onInputChange(input.copy(multiLine = it)) },
-                onReverseChange = { onInputChange(input.copy(reverse = it)) },
-                modifier = Modifier.weight(1f),
-            )
+            HorizontalResizableBox(store.content, Modifier.weight(1f)) {
+                ModesCard(
+                    multiLine = input.multiLine,
+                    reverse = input.reverse,
+                    onMultiLineChange = { onInputChange(input.copy(multiLine = it)) },
+                    onReverseChange = { onInputChange(input.copy(reverse = it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         Text(

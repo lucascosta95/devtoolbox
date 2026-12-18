@@ -31,10 +31,12 @@ import dev.devtoolbox.ds.components.PhosphorIcon
 import dev.devtoolbox.ds.components.Tag
 import dev.devtoolbox.ds.components.Text
 import dev.devtoolbox.ui.panels.COPY_ICON_RESERVE
+import dev.devtoolbox.ui.panels.HorizontalResizableBox
 import dev.devtoolbox.ui.panels.InputPanel
 import dev.devtoolbox.ui.panels.LocalPanelStore
 import dev.devtoolbox.ui.panels.PanelEdges
 import dev.devtoolbox.ui.panels.ResizableBlock
+import dev.devtoolbox.ui.panels.ResizableCard
 import dev.devtoolbox.ui.panels.SegmentHighlight
 
 private val SUBJECT_HEIGHT = 120.dp
@@ -57,38 +59,41 @@ fun RegexLayout(
     val colors = Nocturne.colors
     val store = LocalPanelStore.current
     val block = store.block("$toolId-subject", SUBJECT_HEIGHT)
+    val matchesBlock = store.autoBlock("$toolId-matches")
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Nocturne.space.sm)) {
-        Card(Modifier.fillMaxWidth()) {
-            CardKicker(
-                "Padrão",
-                trailingReserve = COPY_ICON_RESERVE,
-                trailing = {
-                    CopyButton(
-                        "/${input.pattern}/${input.flags}",
-                        "$toolId-pattern",
-                        contentDescription = "Copiar padrão",
+        HorizontalResizableBox(store.content, Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth()) {
+                CardKicker(
+                    "Padrão",
+                    trailingReserve = COPY_ICON_RESERVE,
+                    trailing = {
+                        CopyButton(
+                            "/${input.pattern}/${input.flags}",
+                            "$toolId-pattern",
+                            contentDescription = "Copiar padrão",
+                        )
+                    },
+                )
+                Row(
+                    modifier = Modifier.padding(top = Nocturne.space.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Slash()
+                    InlineField(
+                        value = input.pattern,
+                        onValueChange = { onInputChange(input.copy(pattern = it)) },
+                        placeholder = "padrão",
+                        minWidth = PATTERN_MIN_WIDTH,
                     )
-                },
-            )
-            Row(
-                modifier = Modifier.padding(top = Nocturne.space.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Slash()
-                InlineField(
-                    value = input.pattern,
-                    onValueChange = { onInputChange(input.copy(pattern = it)) },
-                    placeholder = "padrão",
-                    minWidth = PATTERN_MIN_WIDTH,
-                )
-                Slash()
-                InlineField(
-                    value = input.flags,
-                    onValueChange = { onInputChange(input.copy(flags = it)) },
-                    placeholder = "flags",
-                    minWidth = FLAGS_MIN_WIDTH,
-                )
+                    Slash()
+                    InlineField(
+                        value = input.flags,
+                        onValueChange = { onInputChange(input.copy(flags = it)) },
+                        placeholder = "flags",
+                        minWidth = FLAGS_MIN_WIDTH,
+                    )
+                }
             }
         }
 
@@ -114,38 +119,44 @@ fun RegexLayout(
             )
         }
 
-        Card(Modifier.fillMaxWidth()) {
-            CardKicker("Correspondências · ${body.matches.size}")
-            if (body.matches.isEmpty()) {
-                Box(Modifier.padding(top = Nocturne.space.xs)) {
-                    Text(
-                        "Nenhuma correspondência.",
-                        style = Nocturne.type.mono,
-                        color = colors.text(0.5f),
-                    )
-                }
-            } else {
-                Column(
-                    Modifier.padding(top = Nocturne.space.xs),
-                    verticalArrangement = Arrangement.spacedBy(Nocturne.space.xs),
-                ) {
-                    for ((index, match) in body.matches.withIndex()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Nocturne.space.sm),
-                        ) {
-                            Tag("${match.index}", accent = true)
-                            Text(
-                                match.value,
-                                style = Nocturne.type.mono,
-                                modifier = Modifier.weight(1f),
-                            )
-                            CopyButton(
-                                match.value,
-                                "$toolId-match$index",
-                                contentDescription = "Copiar correspondência ${match.index}",
-                            )
+        ResizableBlock(matchesBlock) {
+            ResizableCard(
+                block = matchesBlock,
+                slot = "matches",
+                edges = PanelEdges(block = matchesBlock, column = store.content),
+            ) {
+                CardKicker("Correspondências · ${body.matches.size}")
+                if (body.matches.isEmpty()) {
+                    Box(Modifier.padding(top = Nocturne.space.xs)) {
+                        Text(
+                            "Nenhuma correspondência.",
+                            style = Nocturne.type.mono,
+                            color = colors.text(0.5f),
+                        )
+                    }
+                } else {
+                    Column(
+                        Modifier.padding(top = Nocturne.space.xs),
+                        verticalArrangement = Arrangement.spacedBy(Nocturne.space.xs),
+                    ) {
+                        for ((index, match) in body.matches.withIndex()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Nocturne.space.sm),
+                            ) {
+                                Tag("${match.index}", accent = true)
+                                Text(
+                                    match.value,
+                                    style = Nocturne.type.mono,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                CopyButton(
+                                    match.value,
+                                    "$toolId-match$index",
+                                    contentDescription = "Copiar correspondência ${match.index}",
+                                )
+                            }
                         }
                     }
                 }

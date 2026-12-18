@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -45,7 +46,9 @@ import dev.devtoolbox.ds.components.IconButton
 import dev.devtoolbox.ds.components.LocalCopyFeedback
 import dev.devtoolbox.ds.components.PhosphorIcon
 import dev.devtoolbox.ds.components.Text
+import dev.devtoolbox.ui.panels.ContentColumnResizeHandle
 import dev.devtoolbox.ui.panels.LocalPanelStore
+import dev.devtoolbox.ui.panels.MIN_CONTENT_WIDTH
 import dev.devtoolbox.ui.panels.PanelStore
 
 @Composable
@@ -119,22 +122,39 @@ fun App(
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 40.dp, vertical = 22.4.dp),
+                        .weight(1f),
                 ) {
-                    val available = maxWidth
+                    val horizontalPadding = 40.dp
+                    val available = (maxWidth - horizontalPadding * 2).coerceAtLeast(0.dp)
                     LaunchedEffect(available) { panels.content.reportAvailable(available) }
 
-                    ToolPane(
-                        tool = state.selectedTool,
-                        output = output,
-                        currentInput = state.currentInput,
-                        favorite = state.selectedId in state.favorites,
-                        onToggleFavorite = { viewModel.toggleFavorite(state.selectedId) },
-                        onInputChange = { viewModel.updateInput(state.selectedId, it) },
-                        modifier = Modifier.width(panels.content.width),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = horizontalPadding, vertical = 22.4.dp),
+                    ) {
+                        ToolPane(
+                            tool = state.selectedTool,
+                            output = output,
+                            currentInput = state.currentInput,
+                            favorite = state.selectedId in state.favorites,
+                            onToggleFavorite = { viewModel.toggleFavorite(state.selectedId) },
+                            onInputChange = { viewModel.updateInput(state.selectedId, it) },
+                            modifier = Modifier.width(panels.content.width),
+                        )
+                    }
+
+                    if (available > MIN_CONTENT_WIDTH) {
+                        ContentColumnResizeHandle(
+                            column = panels.content,
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .offset(x = horizontalPadding + panels.content.width)
+                                .fillMaxHeight()
+                                .padding(vertical = 22.4.dp),
+                        )
+                    }
                 }
             }
         }

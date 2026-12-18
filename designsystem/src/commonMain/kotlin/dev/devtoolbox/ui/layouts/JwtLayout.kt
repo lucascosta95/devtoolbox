@@ -64,7 +64,7 @@ fun JwtLayout(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = "Cole o token aqui…",
                 visualTransformation = transformation,
-                edges = PanelEdges(block = tokenBlock),
+                edges = PanelEdges(block = tokenBlock, column = store.content),
                 trailing = {
                     CopyButton(token, "$toolId-token", contentDescription = "Copiar token")
                 },

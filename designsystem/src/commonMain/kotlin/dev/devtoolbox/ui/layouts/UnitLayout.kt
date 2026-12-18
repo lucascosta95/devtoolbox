@@ -47,6 +47,11 @@ import dev.devtoolbox.ds.components.Tag
 import dev.devtoolbox.ds.components.Text
 import dev.devtoolbox.ds.components.TextField
 import dev.devtoolbox.ds.focusRing
+import dev.devtoolbox.ui.panels.HorizontalResizableBox
+import dev.devtoolbox.ui.panels.LocalPanelStore
+import dev.devtoolbox.ui.panels.PanelEdges
+import dev.devtoolbox.ui.panels.ResizableBlock
+import dev.devtoolbox.ui.panels.ResizableCard
 
 private val UNIT_LABEL_WIDTH = 210.dp
 
@@ -63,53 +68,56 @@ fun UnitLayout(
     modifier: Modifier = Modifier,
 ) {
     val colors = Nocturne.colors
+    val store = LocalPanelStore.current
     val activeOption = body.options.firstOrNull { it.id == body.activeUnitId }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Nocturne.space.sm)) {
-        Card(Modifier.fillMaxWidth()) {
-            CardKicker(
-                "Valor",
-                trailing = activeOption?.let { option ->
-                    { Tag("${option.label} (${option.symbol})", accent = true) }
-                },
-            )
-            Box(Modifier.padding(top = Nocturne.space.xs, bottom = Nocturne.space.xs)) {
-                TextField(
-                    value = input.value,
-                    onValueChange = { onInputChange(input.copy(value = it)) },
-                    placeholder = "Digite um valor…",
-                    framed = false,
-                    textStyle = Nocturne.type.validatedValue,
+        HorizontalResizableBox(store.content, Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth()) {
+                CardKicker(
+                    "Valor",
+                    trailing = activeOption?.let { option ->
+                        { Tag("${option.label} (${option.symbol})", accent = true) }
+                    },
                 )
-            }
-
-            Divider()
-
-            Text(
-                "UNIDADE DE ORIGEM",
-                style = Nocturne.type.kicker,
-                color = colors.text(0.5f),
-                modifier = Modifier.padding(top = Nocturne.space.sm, bottom = Nocturne.space.xs),
-            )
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Nocturne.space.xs),
-                verticalArrangement = Arrangement.spacedBy(Nocturne.space.xs),
-            ) {
-                for (option in body.options) {
-                    UnitChip(
-                        option = option,
-                        selected = option.id == body.activeUnitId,
-                        onClick = {
-                            val nextValue = if (input.value == body.rawValue) body.numericValue else input.value
-                            onInputChange(
-                                ToolInput.Measure(
-                                    value = nextValue,
-                                    unitId = option.id,
-                                ),
-                            )
-                        },
+                Box(Modifier.padding(top = Nocturne.space.xs, bottom = Nocturne.space.xs)) {
+                    TextField(
+                        value = input.value,
+                        onValueChange = { onInputChange(input.copy(value = it)) },
+                        placeholder = "Digite um valor…",
+                        framed = false,
+                        textStyle = Nocturne.type.validatedValue,
                     )
+                }
+
+                Divider()
+
+                Text(
+                    "UNIDADE DE ORIGEM",
+                    style = Nocturne.type.kicker,
+                    color = colors.text(0.5f),
+                    modifier = Modifier.padding(top = Nocturne.space.sm, bottom = Nocturne.space.xs),
+                )
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Nocturne.space.xs),
+                    verticalArrangement = Arrangement.spacedBy(Nocturne.space.xs),
+                ) {
+                    for (option in body.options) {
+                        UnitChip(
+                            option = option,
+                            selected = option.id == body.activeUnitId,
+                            onClick = {
+                                val nextValue = if (input.value == body.rawValue) body.numericValue else input.value
+                                onInputChange(
+                                    ToolInput.Measure(
+                                        value = nextValue,
+                                        unitId = option.id,
+                                    ),
+                                )
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -125,8 +133,8 @@ fun UnitLayout(
             )
         }
 
-        for (group in body.groups) {
-            UnitGroupCard(group = group, toolId = toolId)
+        for ((index, group) in body.groups.withIndex()) {
+            UnitGroupCard(group = group, toolId = toolId, groupIndex = index)
         }
     }
 }
@@ -176,12 +184,21 @@ private fun UnitChip(
 }
 
 @Composable
-private fun UnitGroupCard(group: UnitGroup, toolId: String) {
-    Card(Modifier.fillMaxWidth()) {
-        CardKicker(group.title, modifier = Modifier.padding(bottom = Nocturne.space.xs))
-        for ((index, row) in group.rows.withIndex()) {
-            UnitConversionRow(row = row, toolId = toolId)
-            if (index != group.rows.lastIndex) Divider()
+private fun UnitGroupCard(group: UnitGroup, toolId: String, groupIndex: Int) {
+    val store = LocalPanelStore.current
+    val block = store.autoBlock("$toolId-group-$groupIndex")
+
+    ResizableBlock(block) {
+        ResizableCard(
+            block = block,
+            slot = "group-$groupIndex",
+            edges = PanelEdges(block = block, column = store.content),
+        ) {
+            CardKicker(group.title, modifier = Modifier.padding(bottom = Nocturne.space.xs))
+            for ((index, row) in group.rows.withIndex()) {
+                UnitConversionRow(row = row, toolId = toolId)
+                if (index != group.rows.lastIndex) Divider()
+            }
         }
     }
 }

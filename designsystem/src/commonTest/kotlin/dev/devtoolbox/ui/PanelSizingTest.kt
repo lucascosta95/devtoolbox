@@ -17,6 +17,7 @@ import dev.devtoolbox.ui.panels.clampSplit
 import dev.devtoolbox.ui.panels.fitPanelHeight
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -234,5 +235,53 @@ class PanelSizingTest {
         store.content.resizeTo(900.dp)
 
         assertEquals(900.dp, store.content.width)
+    }
+
+    @Test
+    fun autoBlockStartsAtAutoHeightAndTransitionsSmoothlyOnDrag() {
+        val store = PanelStore()
+        val block = store.autoBlock("rows")
+
+        assertTrue(block.isAutoHeight)
+
+        block.reportRenderedHeight(240.dp)
+        assertEquals(240.dp, block.height)
+
+        block.resizeBy(40.dp)
+        assertFalse(block.isAutoHeight)
+        assertEquals(280.dp, block.height)
+
+        block.fitToContent()
+        assertTrue(block.isAutoHeight)
+        assertEquals(240.dp, block.height)
+    }
+
+    @Test
+    fun autoBlockFallsBackToMinimumWhenDraggedBeforeLayout() {
+        val block = PanelBlock(initialHeight = null, minHeight = 120.dp)
+
+        assertTrue(block.isAutoHeight)
+
+        block.resizeBy((-50).dp)
+        assertFalse(block.isAutoHeight)
+        assertEquals(120.dp, block.height)
+
+        block.fitToContent()
+        assertTrue(block.isAutoHeight)
+    }
+
+    @Test
+    fun customMinPanelWidthControlsTheSplitBounds() {
+        val row = 600.dp
+        val minWidth = 168.dp
+
+        assertEquals(minWidth / row, clampSplit(0f, row, minWidth), TOLERANCE)
+
+        val block = PanelBlock(220.dp, initialSplit = 0.28f, minPanelWidth = minWidth)
+        block.reportRowWidth(row)
+        assertEquals(0.28f, block.split, TOLERANCE)
+
+        block.splitByWidth((-500).dp)
+        assertEquals(minWidth / row, block.split, TOLERANCE)
     }
 }
